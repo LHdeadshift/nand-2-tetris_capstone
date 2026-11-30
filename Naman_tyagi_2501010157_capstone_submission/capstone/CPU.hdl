@@ -1,0 +1,59 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/05/CPU.hdl
+
+/**
+ * The Hack CPU (Central Processing unit), consisting of an ALU,
+ * two registers named A and D, and a program counter named PC.
+ */
+
+CHIP CPU {
+
+    IN  inM[16],         // M value input  (M = contents of RAM[A])
+        instruction[16], // Instruction for execution
+        reset;           // Signals whether to re-start the current
+                         // program (reset==1) or continue executing
+                         // the current program (reset==0).
+
+    OUT outM[16],        // M value output
+        writeM,          // Write to M? 
+        addressM[15],    // Address in data memory (of M)
+        pc[15];          // address of next instruction
+
+    PARTS:
+    Not(in=instruction[15], out=aCmd);
+    And(a=instruction[15], b=instruction[5], out=aluWriteA);
+    Mux16(a=instruction, b=outVal, sel=aluWriteA, out=regAIn);
+
+    Or(a=aCmd, b=aluWriteA, out=enableA);
+    ARegister(in=regAIn, load=enableA, out=valA, out[0..14]=addressM);
+
+    And(a=instruction[15], b=instruction[12], out=pickM);
+    Mux16(a=valA, b=inM, sel=pickM, out=yVal);
+
+    And(a=instruction[15], b=instruction[4], out=enableD);
+    DRegister(in=outVal, load=enableD, out=valD);
+
+    ALU(x=valD, y=yVal,
+        zx=instruction[11], nx=instruction[10],
+        zy=instruction[9],  ny=instruction[8],
+        f=instruction[7],   no=instruction[6],
+        out=outVal, out=outM, zr=zBit, ng=nBit);
+
+    And(a=instruction[15], b=instruction[3], out=writeM);
+
+    Or(a=zBit, b=nBit, out=znBit);
+    Not(in=znBit, out=pBit);
+
+    And(a=instruction[2], b=nBit, out=ltJump);
+    And(a=instruction[1], b=zBit, out=eqJump);
+    And(a=instruction[0], b=pBit, out=gtJump);
+
+    Or(a=ltJump, b=eqJump, out=leJump);
+    Or(a=leJump, b=gtJump, out=anyJump);
+    And(a=instruction[15], b=anyJump, out=jumpNow);
+    Not(in=jumpNow, out=stepPC);
+
+    PC(in=valA, load=jumpNow, inc=stepPC, reset=reset, out[0..14]=pc);
+}

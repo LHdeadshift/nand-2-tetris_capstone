@@ -1,0 +1,18 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/05/Computer.hdl
+
+/**
+ * The HACK computer, including CPU, ROM and RAM.
+ */
+
+CHIP Computer {
+
+    IN reset;
+
+    PARTS:
+    ROM32K(address=pcBus, out=romOut);
+    CPU(inM=memIn, instruction=romOut, reset=reset, outM=cpuM, writeM=loadM, addressM=addrBus, pc=pcBus);
+    Memory(in=cpuM, load=loadM, address=addrBus, out=memIn);
+}
